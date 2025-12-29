@@ -1,0 +1,295 @@
+"""
+Day 04 실습: SQL 심화 - JOIN, 서브쿼리, 윈도우 함수
+
+이 파일의 TODO 부분을 완성하세요.
+"""
+import sqlite3
+from typing import List, Tuple
+
+
+def create_connection() -> sqlite3.Connection:
+    """메모리 데이터베이스 연결"""
+    return sqlite3.connect(':memory:')
+
+
+def setup_database(conn: sqlite3.Connection) -> None:
+    """테스트용 테이블 및 데이터 생성"""
+    cursor = conn.cursor()
+    cursor.executescript("""
+        CREATE TABLE customers (
+            customer_id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            city TEXT
+        );
+
+        CREATE TABLE products (
+            product_id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            category TEXT,
+            price INTEGER
+        );
+
+        CREATE TABLE orders (
+            order_id INTEGER PRIMARY KEY,
+            customer_id INTEGER,
+            product_id INTEGER,
+            quantity INTEGER,
+            order_date TEXT
+        );
+
+        CREATE TABLE employees (
+            emp_id INTEGER PRIMARY KEY,
+            name TEXT,
+            department TEXT,
+            salary INTEGER,
+            hire_date TEXT
+        );
+
+        -- 고객
+        INSERT INTO customers VALUES
+        (1, '김철수', '서울'), (2, '이영희', '부산'),
+        (3, '박민수', '서울'), (4, '정수진', '대전'),
+        (5, '홍길동', '인천');
+
+        -- 상품
+        INSERT INTO products VALUES
+        (1, '노트북', '전자기기', 1500000),
+        (2, '마우스', '주변기기', 30000),
+        (3, '키보드', '주변기기', 80000),
+        (4, '모니터', '전자기기', 350000),
+        (5, '헤드셋', '주변기기', 120000);
+
+        -- 주문 (고객5 홍길동은 주문 없음)
+        INSERT INTO orders VALUES
+        (1, 1, 1, 1, '2024-01-15'),
+        (2, 1, 2, 2, '2024-01-16'),
+        (3, 2, 1, 1, '2024-01-17'),
+        (4, 2, 3, 1, '2024-01-18'),
+        (5, 3, 4, 2, '2024-01-19'),
+        (6, 1, 5, 1, '2024-01-20'),
+        (7, 4, 2, 3, '2024-01-21');
+
+        -- 직원
+        INSERT INTO employees VALUES
+        (1, '김사장', 'CEO', 15000, '2015-01-01'),
+        (2, '이부장', '개발팀', 8000, '2018-03-15'),
+        (3, '박과장', '개발팀', 6000, '2019-07-01'),
+        (4, '정대리', '개발팀', 4500, '2021-02-20'),
+        (5, '홍사원', '개발팀', 3500, '2023-05-05'),
+        (6, '강부장', '마케팅', 7500, '2017-09-01'),
+        (7, '조과장', '마케팅', 5500, '2020-11-15'),
+        (8, '윤대리', '마케팅', 4000, '2022-01-01');
+    """)
+    conn.commit()
+
+
+# ============================================================
+# Part 1: JOIN
+# ============================================================
+
+def inner_join_orders_customers(conn: sqlite3.Connection) -> List[Tuple]:
+    """INNER JOIN: 주문과 고객 연결
+
+    Returns:
+        List[Tuple]: (order_id, customer_name, order_date) 튜플 리스트
+    """
+    # TODO: orders와 customers를 INNER JOIN
+    # 힌트: SELECT o.order_id, c.name, o.order_date
+    #       FROM orders o
+    #       INNER JOIN customers c ON o.customer_id = c.customer_id
+    pass
+
+
+def join_three_tables(conn: sqlite3.Connection) -> List[Tuple]:
+    """세 테이블 JOIN: 주문 상세 정보
+
+    Returns:
+        List[Tuple]: (order_id, customer_name, product_name, quantity, total_amount)
+    """
+    # TODO: orders, customers, products 세 테이블 JOIN
+    # total_amount = price * quantity
+    # 힌트: JOIN ... ON ... JOIN ... ON ...
+    pass
+
+
+def left_join_customers_orders(conn: sqlite3.Connection) -> List[Tuple]:
+    """LEFT JOIN: 모든 고객 + 주문 정보
+
+    Returns:
+        List[Tuple]: (customer_id, customer_name, order_count)
+        주문이 없는 고객은 order_count = 0
+    """
+    # TODO: customers LEFT JOIN orders
+    # 힌트: COUNT(o.order_id)는 NULL을 제외하고 카운트
+    # 힌트: GROUP BY 필요
+    pass
+
+
+def find_customers_without_orders(conn: sqlite3.Connection) -> List[Tuple]:
+    """주문이 없는 고객 찾기
+
+    Returns:
+        List[Tuple]: (customer_id, customer_name)
+    """
+    # TODO: LEFT JOIN 후 NULL 필터링
+    # 힌트: WHERE o.order_id IS NULL
+    pass
+
+
+# ============================================================
+# Part 2: 서브쿼리
+# ============================================================
+
+def subquery_above_average_salary(conn: sqlite3.Connection) -> List[Tuple]:
+    """평균 급여 이상 직원 조회
+
+    Returns:
+        List[Tuple]: (name, department, salary)
+    """
+    # TODO: WHERE절 서브쿼리로 평균 이상 필터
+    # 힌트: WHERE salary >= (SELECT AVG(salary) FROM employees)
+    pass
+
+
+def subquery_max_salary_per_dept(conn: sqlite3.Connection) -> List[Tuple]:
+    """부서별 최고 급여 직원
+
+    Returns:
+        List[Tuple]: (name, department, salary)
+    """
+    # TODO: 서브쿼리로 부서별 최고 급여 조회
+    # 힌트: WHERE (department, salary) IN (SELECT ...)
+    pass
+
+
+def subquery_salary_with_dept_avg(conn: sqlite3.Connection) -> List[Tuple]:
+    """각 직원의 급여와 부서 평균 비교
+
+    Returns:
+        List[Tuple]: (name, department, salary, dept_avg)
+    """
+    # TODO: 스칼라 서브쿼리로 부서 평균 추가
+    # 힌트: SELECT절에 (SELECT AVG(salary) FROM employees e2 WHERE e2.department = e1.department)
+    pass
+
+
+# ============================================================
+# Part 3: 윈도우 함수
+# ============================================================
+
+def window_salary_rank(conn: sqlite3.Connection) -> List[Tuple]:
+    """급여 순위 (전체)
+
+    Returns:
+        List[Tuple]: (name, salary, rank)
+        RANK() 함수 사용, 내림차순
+    """
+    # TODO: RANK() OVER (ORDER BY salary DESC)
+    pass
+
+
+def window_dept_salary_rank(conn: sqlite3.Connection) -> List[Tuple]:
+    """부서별 급여 순위
+
+    Returns:
+        List[Tuple]: (name, department, salary, dept_rank)
+    """
+    # TODO: PARTITION BY department 사용
+    # 힌트: RANK() OVER (PARTITION BY department ORDER BY salary DESC)
+    pass
+
+
+def window_cumulative_sum(conn: sqlite3.Connection) -> List[Tuple]:
+    """날짜순 누적 주문 금액
+
+    Returns:
+        List[Tuple]: (order_date, amount, cumulative_total)
+    """
+    # TODO: SUM() OVER (ORDER BY order_date) 사용
+    # amount = quantity * price (products와 JOIN 필요)
+    pass
+
+
+def window_lag_prev_salary(conn: sqlite3.Connection) -> List[Tuple]:
+    """이전 직원과 급여 비교 (급여 순)
+
+    Returns:
+        List[Tuple]: (name, salary, prev_salary, diff)
+    """
+    # TODO: LAG(salary, 1) OVER (ORDER BY salary DESC) 사용
+    # diff = salary - prev_salary
+    pass
+
+
+# ============================================================
+# Part 4: 고급 SQL
+# ============================================================
+
+def case_salary_grade(conn: sqlite3.Connection) -> List[Tuple]:
+    """급여 등급 분류
+
+    Returns:
+        List[Tuple]: (name, salary, grade)
+        grade: 7000이상='A', 5000이상='B', 3000이상='C', 그외='D'
+    """
+    # TODO: CASE WHEN 사용
+    pass
+
+
+def cte_dept_stats(conn: sqlite3.Connection) -> List[Tuple]:
+    """CTE로 부서별 통계 계산
+
+    Returns:
+        List[Tuple]: (department, emp_count, avg_salary, total_salary)
+    """
+    # TODO: WITH dept_stats AS (...) SELECT ...
+    pass
+
+
+def top_n_per_group(conn: sqlite3.Connection, n: int = 2) -> List[Tuple]:
+    """부서별 급여 TOP N
+
+    Args:
+        n: 상위 몇 명 (기본값 2)
+
+    Returns:
+        List[Tuple]: (name, department, salary, dept_rank)
+    """
+    # TODO: 윈도우 함수 + 서브쿼리/CTE 조합
+    # 힌트: ROW_NUMBER() 또는 RANK() 후 필터링
+    pass
+
+
+# ============================================================
+# 테스트 실행
+# ============================================================
+
+if __name__ == '__main__':
+    conn = create_connection()
+    setup_database(conn)
+
+    print("=== INNER JOIN ===")
+    result = inner_join_orders_customers(conn)
+    if result:
+        for row in result[:3]:
+            print(row)
+
+    print("\n=== LEFT JOIN 고객별 주문 수 ===")
+    result = left_join_customers_orders(conn)
+    if result:
+        for row in result:
+            print(row)
+
+    print("\n=== 평균 이상 급여 ===")
+    result = subquery_above_average_salary(conn)
+    if result:
+        for row in result:
+            print(row)
+
+    print("\n=== 급여 순위 ===")
+    result = window_salary_rank(conn)
+    if result:
+        for row in result[:5]:
+            print(row)
+
+    conn.close()
