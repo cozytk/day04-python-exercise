@@ -172,9 +172,14 @@ def subquery_above_average_salary(conn: sqlite3.Connection) -> List[Tuple]:
     Returns:
         List[Tuple]: (name, department, salary)
     """
-    # TODO: WHERE절 서브쿼리로 평균 이상 필터
-    # 힌트: WHERE salary >= (SELECT AVG(salary) FROM employees)
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT name, department, salary
+        FROM employees
+        WHERE salary >= (SELECT AVG(salary) FROM employees)
+        ORDER BY salary DESC
+    """)
+    return cursor.fetchall()
 
 
 def subquery_max_salary_per_dept(conn: sqlite3.Connection) -> List[Tuple]:
@@ -183,9 +188,18 @@ def subquery_max_salary_per_dept(conn: sqlite3.Connection) -> List[Tuple]:
     Returns:
         List[Tuple]: (name, department, salary)
     """
-    # TODO: 서브쿼리로 부서별 최고 급여 조회
-    # 힌트: WHERE (department, salary) IN (SELECT ...)
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT name, department, salary
+        FROM employees
+        WHERE (department, salary) IN (
+            SELECT department, MAX(salary)
+            FROM employees
+            GROUP BY department
+        )
+        ORDER BY salary DESC
+    """)
+    return cursor.fetchall()
 
 
 def subquery_salary_with_dept_avg(conn: sqlite3.Connection) -> List[Tuple]:
@@ -194,9 +208,21 @@ def subquery_salary_with_dept_avg(conn: sqlite3.Connection) -> List[Tuple]:
     Returns:
         List[Tuple]: (name, department, salary, dept_avg)
     """
-    # TODO: 스칼라 서브쿼리로 부서 평균 추가
-    # 힌트: SELECT절에 (SELECT AVG(salary) FROM employees e2 WHERE e2.department = e1.department)
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT
+            name,
+            department,
+            salary,
+            (
+                SELECT ROUND(AVG(salary), 0)
+                FROM employees e2
+                WHERE e2.department = e1.department
+            ) AS dept_avg
+        FROM employees e1
+        ORDER BY department, salary DESC
+    """)
+    return cursor.fetchall()
 
 
 # ============================================================
