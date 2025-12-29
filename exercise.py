@@ -316,8 +316,21 @@ def case_salary_grade(conn: sqlite3.Connection) -> List[Tuple]:
         List[Tuple]: (name, salary, grade)
         grade: 7000이상='A', 5000이상='B', 3000이상='C', 그외='D'
     """
-    # TODO: CASE WHEN 사용
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT
+            name,
+            salary,
+            CASE
+                WHEN salary >= 7000 THEN 'A'
+                WHEN salary >= 5000 THEN 'B'
+                WHEN salary >= 3000 THEN 'C'
+                ELSE 'D'
+            END AS grade
+        FROM employees
+        ORDER BY salary DESC
+    """)
+    return cursor.fetchall()
 
 
 def cte_dept_stats(conn: sqlite3.Connection) -> List[Tuple]:
@@ -326,8 +339,21 @@ def cte_dept_stats(conn: sqlite3.Connection) -> List[Tuple]:
     Returns:
         List[Tuple]: (department, emp_count, avg_salary, total_salary)
     """
-    # TODO: WITH dept_stats AS (...) SELECT ...
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        WITH dept_stats AS (
+            SELECT
+                department,
+                COUNT(*) AS emp_count,
+                ROUND(AVG(salary), 0) AS avg_salary,
+                SUM(salary) AS total_salary
+            FROM employees
+            GROUP BY department
+        )
+        SELECT * FROM dept_stats
+        ORDER BY total_salary DESC
+    """)
+    return cursor.fetchall()
 
 
 def top_n_per_group(conn: sqlite3.Connection, n: int = 2) -> List[Tuple]:
@@ -339,9 +365,22 @@ def top_n_per_group(conn: sqlite3.Connection, n: int = 2) -> List[Tuple]:
     Returns:
         List[Tuple]: (name, department, salary, dept_rank)
     """
-    # TODO: 윈도우 함수 + 서브쿼리/CTE 조합
-    # 힌트: ROW_NUMBER() 또는 RANK() 후 필터링
-    pass
+    cursor = conn.cursor()
+    cursor.execute(f"""
+        WITH ranked AS (
+            SELECT
+                name,
+                department,
+                salary,
+                ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC) AS dept_rank
+            FROM employees
+        )
+        SELECT name, department, salary, dept_rank
+        FROM ranked
+        WHERE dept_rank <= {n}
+        ORDER BY department, dept_rank
+    """)
+    return cursor.fetchall()
 
 
 # ============================================================
