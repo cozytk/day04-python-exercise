@@ -236,8 +236,16 @@ def window_salary_rank(conn: sqlite3.Connection) -> List[Tuple]:
         List[Tuple]: (name, salary, rank)
         RANK() 함수 사용, 내림차순
     """
-    # TODO: RANK() OVER (ORDER BY salary DESC)
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT
+            name,
+            salary,
+            RANK() OVER (ORDER BY salary DESC) AS rank
+        FROM employees
+        ORDER BY rank
+    """)
+    return cursor.fetchall()
 
 
 def window_dept_salary_rank(conn: sqlite3.Connection) -> List[Tuple]:
@@ -246,9 +254,17 @@ def window_dept_salary_rank(conn: sqlite3.Connection) -> List[Tuple]:
     Returns:
         List[Tuple]: (name, department, salary, dept_rank)
     """
-    # TODO: PARTITION BY department 사용
-    # 힌트: RANK() OVER (PARTITION BY department ORDER BY salary DESC)
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT
+            name,
+            department,
+            salary,
+            RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS dept_rank
+        FROM employees
+        ORDER BY department, dept_rank
+    """)
+    return cursor.fetchall()
 
 
 def window_cumulative_sum(conn: sqlite3.Connection) -> List[Tuple]:
@@ -257,9 +273,17 @@ def window_cumulative_sum(conn: sqlite3.Connection) -> List[Tuple]:
     Returns:
         List[Tuple]: (order_date, amount, cumulative_total)
     """
-    # TODO: SUM() OVER (ORDER BY order_date) 사용
-    # amount = quantity * price (products와 JOIN 필요)
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT
+            o.order_date,
+            p.price * o.quantity AS amount,
+            SUM(p.price * o.quantity) OVER (ORDER BY o.order_date) AS cumulative_total
+        FROM orders o
+        JOIN products p ON o.product_id = p.product_id
+        ORDER BY o.order_date
+    """)
+    return cursor.fetchall()
 
 
 def window_lag_prev_salary(conn: sqlite3.Connection) -> List[Tuple]:
@@ -268,9 +292,17 @@ def window_lag_prev_salary(conn: sqlite3.Connection) -> List[Tuple]:
     Returns:
         List[Tuple]: (name, salary, prev_salary, diff)
     """
-    # TODO: LAG(salary, 1) OVER (ORDER BY salary DESC) 사용
-    # diff = salary - prev_salary
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT
+            name,
+            salary,
+            LAG(salary, 1) OVER (ORDER BY salary DESC) AS prev_salary,
+            salary - COALESCE(LAG(salary, 1) OVER (ORDER BY salary DESC), salary) AS diff
+        FROM employees
+        ORDER BY salary DESC
+    """)
+    return cursor.fetchall()
 
 
 # ============================================================
