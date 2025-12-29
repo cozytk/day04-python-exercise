@@ -93,11 +93,14 @@ def inner_join_orders_customers(conn: sqlite3.Connection) -> List[Tuple]:
     Returns:
         List[Tuple]: (order_id, customer_name, order_date) 튜플 리스트
     """
-    # TODO: orders와 customers를 INNER JOIN
-    # 힌트: SELECT o.order_id, c.name, o.order_date
-    #       FROM orders o
-    #       INNER JOIN customers c ON o.customer_id = c.customer_id
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT o.order_id, c.name, o.order_date
+        FROM orders o
+        INNER JOIN customers c ON o.customer_id = c.customer_id
+        ORDER BY o.order_id
+    """)
+    return cursor.fetchall()
 
 
 def join_three_tables(conn: sqlite3.Connection) -> List[Tuple]:
@@ -106,10 +109,20 @@ def join_three_tables(conn: sqlite3.Connection) -> List[Tuple]:
     Returns:
         List[Tuple]: (order_id, customer_name, product_name, quantity, total_amount)
     """
-    # TODO: orders, customers, products 세 테이블 JOIN
-    # total_amount = price * quantity
-    # 힌트: JOIN ... ON ... JOIN ... ON ...
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT
+            o.order_id,
+            c.name AS customer_name,
+            p.name AS product_name,
+            o.quantity,
+            p.price * o.quantity AS total_amount
+        FROM orders o
+        INNER JOIN customers c ON o.customer_id = c.customer_id
+        INNER JOIN products p ON o.product_id = p.product_id
+        ORDER BY o.order_id
+    """)
+    return cursor.fetchall()
 
 
 def left_join_customers_orders(conn: sqlite3.Connection) -> List[Tuple]:
@@ -119,10 +132,18 @@ def left_join_customers_orders(conn: sqlite3.Connection) -> List[Tuple]:
         List[Tuple]: (customer_id, customer_name, order_count)
         주문이 없는 고객은 order_count = 0
     """
-    # TODO: customers LEFT JOIN orders
-    # 힌트: COUNT(o.order_id)는 NULL을 제외하고 카운트
-    # 힌트: GROUP BY 필요
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT
+            c.customer_id,
+            c.name,
+            COUNT(o.order_id) AS order_count
+        FROM customers c
+        LEFT JOIN orders o ON c.customer_id = o.customer_id
+        GROUP BY c.customer_id, c.name
+        ORDER BY c.customer_id
+    """)
+    return cursor.fetchall()
 
 
 def find_customers_without_orders(conn: sqlite3.Connection) -> List[Tuple]:
@@ -131,9 +152,14 @@ def find_customers_without_orders(conn: sqlite3.Connection) -> List[Tuple]:
     Returns:
         List[Tuple]: (customer_id, customer_name)
     """
-    # TODO: LEFT JOIN 후 NULL 필터링
-    # 힌트: WHERE o.order_id IS NULL
-    pass
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT c.customer_id, c.name
+        FROM customers c
+        LEFT JOIN orders o ON c.customer_id = o.customer_id
+        WHERE o.order_id IS NULL
+    """)
+    return cursor.fetchall()
 
 
 # ============================================================
